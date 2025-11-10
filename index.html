@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Management (CSV)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        h1 {
+            color: #333;
+            font-size: 32px;
+        }
+        
+        .add-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .inventory-list {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .list-header h2 {
+            color: #333;
+            font-size: 24px;
+        }
+        
+        .search-box {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 250px;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .edit-btn {
+            padding: 8px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .edit-btn:hover {
+            background: #218838;
+            transform: scale(1.05);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+        
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .modal-header h2 {
+            color: #333;
+            font-size: 24px;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: #999;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+        }
+        
+        .close-btn:hover {
+            color: #333;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        input:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+        
+        .form-actions button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .submit-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .cancel-btn {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .cancel-btn:hover {
+            background: #5a6268;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .info-banner {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            font-size: 14px;
+            color: #0c5460;
+        }
+        
+        .info-banner strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            table {
+                font-size: 14px;
+            }
+            
+            th, td {
+                padding: 10px;
+            }
+            
+            .search-box {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📦 Inventory Manager - inventory.csv</h1>
+            <button class="add-btn" id="addBtn">+ Add Item</button>
+        </div>
+        
+        <div class="inventory-list">
+            <div class="list-header">
+                <h2>Inventory List</h2>
+                <input type="text" class="search-box" id="searchBox" placeholder="Search by article or size...">
+            </div>
+            
+            <div id="tableContainer"></div>
+        </div>
+    </div>
+    
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Item</h2>
+                <button class="close-btn" id="closeBtn">&times;</button>
+            </div>
+            
+            <div class="info-banner">
+                <strong>💾 Connected to inventory.csv (Local File)</strong>
+                Data is initialized from the CSV but saved locally in your browser.
+            </div>
+            
+            <div class="form-group">
+                <label for="articleNo">Article Number *</label>
+                <input type="text" id="articleNo" placeholder="e.g., ART-001" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="size">Size *</label>
+                <input type="text" id="size" placeholder="e.g., M, L, XL" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="qty">Quantity *</label>
+                <input type="number" id="qty" min="0" placeholder="e.g., 10" required>
+            </div>
+            
+            <div class="form-actions">
+                <button class="cancel-btn" id="cancelBtn">Cancel</button>
+                <button class="submit-btn" id="submitBtn">Submit</button>
+            </div>
+            
+            <div class="status" id="status"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- NEW CONFIGURATION ---
+        const CSV_CONFIG = {
+            fileName: 'inventory.csv', // Must be in the same directory as this HTML file
+            useLocalStorage: true      // Keeps changes persistent in the browser
+        };
+        // -------------------------
+
+        let isEditMode = false;
+        let editingIndex = -1;
+
+        // Get elements
+        const modal = document.getElementById('modal');
+        const addBtn = document.getElementById('addBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const modalTitle = document.getElementById('modalTitle');
+        const searchBox = document.getElementById('searchBox');
+        const tableContainer = document.getElementById('tableContainer');
+        const statusEl = document.getElementById('status');
+        const articleNoInput = document.getElementById('articleNo');
+        const sizeInput = document.getElementById('size');
+        const qtyInput = document.getElementById('qty');
+
+        // Utility function to parse CSV text into an array of objects
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            if (lines.length <= 1) return []; // Check for headers + at least one data line
+            
+            // Assumes the first line is the header
+            const headers = lines[0].split(',').map(h => h.trim());
+            
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',').map(v => v.trim());
+                const item = {};
+                if (values.length === headers.length) {
+                    headers.forEach((header, index) => {
+                        // Map CSV columns to expected item properties
+                        const normalizedHeader = header.toLowerCase();
+                        if (normalizedHeader.includes('article') || normalizedHeader.includes('no')) item['articleNo'] = values[index];
+                        else if (normalizedHeader.includes('size')) item['size'] = values[index];
+                        else if (normalizedHeader.includes('qty') || normalizedHeader.includes('quantity')) item['qty'] = parseInt(values[index]) || 0;
+                    });
+                    // Only push if essential fields are present
+                    if (item.articleNo && item.size) {
+                         data.push(item);
+                    }
+                }
+            }
+            return data;
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            statusEl.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // Open modal
+        function openModal(editMode = false, index = -1) {
+            isEditMode = editMode;
+            editingIndex = index;
+            
+            if (editMode) {
+                modalTitle.textContent = 'Edit Item';
+                const inventory = getInventory();
+                const item = inventory[index];
+                articleNoInput.value = item.articleNo;
+                sizeInput.value = item.size;
+                qtyInput.value = item.qty;
+                // Article No and Size are primary keys, so disable editing them in edit mode
+                articleNoInput.disabled = true;
+                sizeInput.disabled = true;
+            } else {
+                modalTitle.textContent = 'Add Item';
+                articleNoInput.value = '';
+                sizeInput.value = '';
+                qtyInput.value = '';
+                articleNoInput.disabled = false;
+                sizeInput.disabled = false;
+            }
+            
+            statusEl.style.display = 'none';
+            modal.classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            modal.classList.remove('active');
+            isEditMode = false;
+            editingIndex = -1;
+        }
+
+        // Get inventory from localStorage (simulating Excel)
+        function getInventory() {
+            const key = `csv_inventory_${CSV_CONFIG.fileName}`;
+            return JSON.parse(localStorage.getItem(key) || '[]');
+        }
+
+        // Save inventory to localStorage (simulating Excel)
+        function saveInventory(inventory) {
+            const key = `csv_inventory_${CSV_CONFIG.fileName}`;
+            localStorage.setItem(key, JSON.stringify(inventory));
+        }
+
+        // Render inventory table
+        function renderInventory(filter = '') {
+            let inventory = getInventory();
+            
+            if (filter) {
+                const searchTerm = filter.toLowerCase();
+                inventory = inventory.filter(item => 
+                    item.articleNo.toLowerCase().includes(searchTerm) ||
+                    item.size.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (inventory.length === 0) {
+                tableContainer.innerHTML = `
+                    <div class="empty-state">
+                        <svg fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                        </svg>
+                        <h3>No items found</h3>
+                        <p>If you expected data, make sure 'inventory.csv' is in the same folder and correctly formatted.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Article Number</th>
+                                <th>Size</th>
+                                <th>Quantity</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+            
+            inventory.forEach((item, index) => {
+                // We use the direct index for editing since the list is flat
+                html += `
+                        <tr>
+                            <td><strong>${item.articleNo}</strong></td>
+                            <td>${item.size}</td>
+                            <td>${item.qty}</td>
+                            <td>
+                                <button class="edit-btn" onclick="editItem(${index})">✏️ Edit</button>
+                            </td>
+                        </tr>
+                `;
+            });
+            
+            html += `
+                        </tbody>
+                    </table>
+                `;
+            
+            tableContainer.innerHTML = html;
+        }
+
+        // Load inventory: Check local storage first, if empty, load from CSV
+        async function loadInventory() {
+            let inventory = getInventory();
+            
+            if (inventory.length === 0 && CSV_CONFIG.useLocalStorage) {
+                try {
+                    console.log(`Attempting to fetch and initialize from ${CSV_CONFIG.fileName}...`);
+                    const response = await fetch(CSV_CONFIG.fileName);
+                    
+                    if (!response.ok) {
+                        // This likely means the file wasn't found or accessible locally
+                        throw new Error(`Failed to load ${CSV_CONFIG.fileName}. Status: ${response.status}`);
+                    }
+                    
+                    const csvText = await response.text();
+                    
+                    // Initialize inventory from CSV data
+                    inventory = parseCSV(csvText);
+                    saveInventory(inventory); 
+                    
+                    console.log('Successfully loaded and initialized data from CSV.');
+
+                } catch (error) {
+                    console.warn(`CSV initialization failed. Starting with empty inventory. Error: ${error.message}. If running locally, try using a web server.`);
+                    inventory = []; 
+                }
+            }
+
+            renderInventory();
+        }
+
+        // Edit item
+        window.editItem = function(index) {
+            openModal(true, index);
+        };
+
+        // Handle form submission
+        async function handleSubmit() {
+            const articleNo = articleNoInput.value.trim();
+            const size = sizeInput.value.trim();
+            const qty = parseInt(qtyInput.value);
+
+            if (!articleNo || !size || isNaN(qty) || qty < 0) {
+                showStatus('Please fill all fields correctly', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            showStatus('Saving locally...', 'info');
+
+            try {
+                // Simulate saving delay
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                let inventory = getInventory();
+                
+                if (isEditMode) {
+                    // Update existing item
+                    // Use the editingIndex since the item's key (articleNo, size) is disabled
+                    inventory[editingIndex].qty = qty;
+                    saveInventory(inventory);
+                    showStatus(`✓ Updated locally: ${articleNo} (${size}) - Qty: ${qty}`, 'success');
+                } else {
+                    // Check if item (Article No + Size) already exists
+                    const existingIndex = inventory.findIndex(item => 
+                        item.articleNo === articleNo && item.size === size
+                    );
+                    
+                    if (existingIndex >= 0) {
+                        // Item exists: update quantity
+                        inventory[existingIndex].qty = qty;
+                        showStatus(`✓ Item already exists. Updated quantity locally: ${articleNo} (${size}) - Qty: ${qty}`, 'success');
+                    } else {
+                        // Add new item
+                        inventory.push({ articleNo, size, qty });
+                        showStatus(`✓ Added new item locally: ${articleNo} (${size}) - Qty: ${qty}`, 'success');
+                    }
+                    
+                    saveInventory(inventory);
+                }
+                
+                renderInventory(searchBox.value);
+                
+                setTimeout(() => {
+                    closeModal();
+                }, 1500);
+
+            } catch (error) {
+                showStatus(`Error saving data: ${error.message}`, 'error');
+                console.error(error);
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
+
+        // Event listeners
+        addBtn.addEventListener('click', () => openModal(false));
+        closeBtn.addEventListener('click', closeModal);
+        cancelBtn.addEventListener('click', closeModal);
+        submitBtn.addEventListener('click', handleSubmit);
+        
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        
+        searchBox.addEventListener('input', (e) => {
+            renderInventory(e.target.value);
+        });
+        
+        [articleNoInput, sizeInput, qtyInput].forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    handleSubmit();
+                }
+            });
+        });
+
+        // Initial load
+        console.log('💾 Inventory Manager starting...');
+    </script>
+</body>
+</html>
